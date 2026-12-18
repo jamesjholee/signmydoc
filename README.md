@@ -60,4 +60,3 @@ src/main.jsx        mounts the app and Vercel Analytics
 src/PdfSigner.jsx   the whole signing app
 public/             favicon, app icons, link-preview image
 ```
-# signmydoc
