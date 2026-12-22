@@ -56,7 +56,20 @@ cookie notice and a privacy policy. Vercel Web Analytics doesn't use cookies.
 ```
 index.html          page head: SEO tags, fonts, icons
 vite.config.js      build config + robots.txt / sitemap.xml generation
-src/main.jsx        mounts the app and Vercel Analytics
+src/main.jsx        mounts the app, loads Calibrated's styles and the theme, Vercel Analytics
 src/PdfSigner.jsx   the whole signing app
+src/theme.css       Calibrated theme: SignMyDoc's colours, type and radii as CSS variables
 public/             favicon, app icons, link-preview image
 ```
+
+## Components
+
+Buttons, the signature dialog, tabs, the name field, the tool and font pickers, the
+error banner, the step cards and the loading spinner come from
+[Calibrated](https://github.com/jamesjholee/calibrated)
+(`@jamesjholee/calibrated-react`). The look is set in `src/theme.css` by overriding
+Calibrated's `--ds-*` CSS variables; the dark top bar re-points the same variables
+inside `.sd-dark`.
+
+Parts that stay custom because they are specific to this app: the upload drop zone,
+the document pages and the fields placed on them, and the landing page typography.

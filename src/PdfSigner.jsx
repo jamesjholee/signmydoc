@@ -1,5 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Upload, PenLine, Type, Calendar, Check, Circle, X, Download, Trash2, FileSignature } from 'lucide-react';
+import {
+  Alert, Badge, Button, Card, Dialog, Field, Input, Spinner, Tabs, ToggleGroup,
+} from '@jamesjholee/calibrated-react';
+
+// Handwriting fonts offered for a typed signature (loaded in index.html).
+const SIGNATURE_FONTS = ['Caveat', 'Dancing Script', 'Great Vibes', 'Sacramento', 'Homemade Apple'];
 
 // ============================================================
 // ANALYTICS
@@ -934,7 +940,9 @@ export default function PDFSigner() {
                   marginBottom: 24,
                 }}
               >
-                <Upload size={32} color="#8b6f3f" style={{ marginBottom: 12 }} aria-hidden="true" />
+                {isLoading
+                  ? <Spinner size="lg" label="Opening your document" style={{ color: '#8b6f3f', marginBottom: 12 }} />
+                  : <Upload size={32} color="#8b6f3f" style={{ marginBottom: 12 }} aria-hidden="true" />}
                 <div style={{ fontSize: 18, fontWeight: 600, color: '#1a1a1a', marginBottom: 6 }}>
                   {isLoading ? (statusMsg || 'Loading…') : dragOver ? 'Drop to open' : 'Click to upload a PDF or DOCX'}
                 </div>
@@ -1006,24 +1014,21 @@ export default function PDFSigner() {
                 gap: 16,
               }}>
                 {HOW_IT_WORKS.map((step, i) => (
-                  <li key={step.title} style={{
-                    background: '#fffdf7',
-                    border: '1px solid #e5ded0',
-                    borderRadius: 14,
-                    padding: '22px 22px 20px',
-                  }}>
-                    <div style={{
-                      fontFamily: 'Fraunces, Georgia, serif',
-                      fontSize: 15,
-                      fontStyle: 'italic',
-                      color: '#8b6f3f',
-                      marginBottom: 8,
-                    }}>
-                      Step {i + 1}
-                    </div>
-                    <h3 style={{ fontSize: 17, fontWeight: 600, margin: '0 0 6px' }}>{step.title}</h3>
-                    <p style={{ fontSize: 14, lineHeight: 1.55, color: '#5a5550', margin: 0 }}>{step.body}</p>
-                  </li>
+                  <Card.Root as="li" key={step.title} variant="outline" className="sd-step">
+                    <Card.Body>
+                      <div style={{
+                        fontFamily: 'Fraunces, Georgia, serif',
+                        fontSize: 15,
+                        fontStyle: 'italic',
+                        color: '#7a5f33',
+                        marginBottom: 8,
+                      }}>
+                        Step {i + 1}
+                      </div>
+                      <h3 style={{ fontSize: 17, fontWeight: 600, margin: '0 0 6px' }}>{step.title}</h3>
+                      <p style={{ fontSize: 14, lineHeight: 1.55, color: '#5a5550', margin: 0 }}>{step.body}</p>
+                    </Card.Body>
+                  </Card.Root>
                 ))}
               </ol>
             </div>
@@ -1072,7 +1077,7 @@ export default function PDFSigner() {
     }}>
       <ErrorBanner message={errorMsg} onClose={() => setErrorMsg('')} />
       {/* Top bar */}
-      <header style={{
+      <header className="sd-dark" style={{
         background: '#1a1a1a',
         color: '#f5f1e8',
         padding: '14px 24px',
@@ -1103,41 +1108,19 @@ export default function PDFSigner() {
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            onClick={resetAll}
-            style={{
-              background: 'transparent',
-              color: '#f5f1e8',
-              border: '1px solid #3a3a3a',
-              padding: '8px 14px',
-              borderRadius: 8,
-              fontSize: 13,
-              cursor: 'pointer',
-              fontWeight: 500,
-            }}
-          >
+          <Button variant="secondary" size="sm" onClick={resetAll}>
             New document
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             onClick={downloadSignedPdf}
-            disabled={isLoading || fields.length === 0}
-            style={{
-              background: fields.length === 0 ? '#3a3a3a' : '#d4a574',
-              color: fields.length === 0 ? '#7a7568' : '#1a1a1a',
-              border: 'none',
-              padding: '8px 18px',
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: fields.length === 0 ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
+            disabled={fields.length === 0}
+            loading={isLoading}
+            startIcon={<Download aria-hidden="true" />}
           >
-            <Download size={14} />
             {isLoading ? 'Preparing...' : 'Download Signed PDF'}
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -1161,46 +1144,23 @@ export default function PDFSigner() {
             Tools
           </div>
 
-          <ToolButton
-            icon={<PenLine size={16} />}
-            label="Signature"
-            sublabel={savedSignature ? 'Saved ✓' : 'Set up first'}
-            shortcut="S"
-            active={activeTool === 'signature'}
-            onClick={() => chooseTool('signature')}
-          />
-          <ToolButton
-            icon={<Type size={16} />}
-            label="Text"
-            sublabel="Add any text"
-            shortcut="T"
-            active={activeTool === 'text'}
-            onClick={() => chooseTool('text')}
-          />
-          <ToolButton
-            icon={<Calendar size={16} />}
-            label="Date"
-            sublabel="Today's date"
-            shortcut="D"
-            active={activeTool === 'date'}
-            onClick={() => chooseTool('date')}
-          />
-          <ToolButton
-            icon={<Check size={16} />}
-            label="Check mark"
-            sublabel="Tick a box"
-            shortcut="C"
-            active={activeTool === 'check'}
-            onClick={() => chooseTool('check')}
-          />
-          <ToolButton
-            icon={<Circle size={16} />}
-            label="Circle"
-            sublabel="Circle an answer"
-            shortcut="O"
-            active={activeTool === 'circle'}
-            onClick={() => chooseTool('circle')}
-          />
+          <ToggleGroup.Root
+            orientation="vertical"
+            aria-label="Tools"
+            className="sd-tools"
+            value={activeTool ? [activeTool] : []}
+            onValueChange={(next) => {
+              // next is [] when the active tool is clicked again (switch it off).
+              if (next[0]) chooseTool(next[0]);
+              else setActiveTool(null);
+            }}
+          >
+            <ToolItem value="signature" icon={<PenLine size={16} />} label="Signature" sublabel={savedSignature ? 'Saved ✓' : 'Set up first'} shortcut="S" />
+            <ToolItem value="text" icon={<Type size={16} />} label="Text" sublabel="Add any text" shortcut="T" />
+            <ToolItem value="date" icon={<Calendar size={16} />} label="Date" sublabel="Today's date" shortcut="D" />
+            <ToolItem value="check" icon={<Check size={16} />} label="Check mark" sublabel="Tick a box" shortcut="C" />
+            <ToolItem value="circle" icon={<Circle size={16} />} label="Circle" sublabel="Circle an answer" shortcut="O" />
+          </ToggleGroup.Root>
 
           {savedSignature && (
             <div style={{ marginTop: 20 }}>
@@ -1226,22 +1186,15 @@ export default function PDFSigner() {
               }}>
                 <img src={savedSignature.data} alt="signature" style={{ maxHeight: 44, maxWidth: '100%' }} />
               </div>
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
+                fullWidth
+                style={{ marginTop: 6 }}
                 onClick={() => { setSavedSignature(null); setShowSignatureModal(true); }}
-                style={{
-                  width: '100%',
-                  marginTop: 6,
-                  background: 'transparent',
-                  color: '#8b6f3f',
-                  border: 'none',
-                  padding: '6px',
-                  fontSize: 12,
-                  cursor: 'pointer',
-                  fontWeight: 500,
-                }}
               >
                 Change signature
-              </button>
+              </Button>
             </div>
           )}
 
@@ -1260,36 +1213,20 @@ export default function PDFSigner() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 300, overflowY: 'auto' }}>
                 {Array.from({ length: displayPageCount }, (_, idx) => (
-                  <button
+                  <Button
                     key={idx}
+                    size="sm"
+                    fullWidth
+                    variant={currentPage === idx ? 'primary' : 'secondary'}
+                    className="sd-page-button"
+                    aria-current={currentPage === idx ? 'page' : undefined}
                     onClick={() => scrollToPage(idx)}
-                    style={{
-                      padding: '8px 10px',
-                      background: currentPage === idx ? '#1a1a1a' : '#fafaf7',
-                      color: currentPage === idx ? '#f5f1e8' : '#1a1a1a',
-                      border: '1px solid',
-                      borderColor: currentPage === idx ? '#1a1a1a' : '#e5ded0',
-                      borderRadius: 6,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      fontWeight: 500,
-                    }}
                   >
                     Page {idx + 1}
                     {fieldsOnPage(idx) > 0 && (
-                      <span style={{
-                        float: 'right',
-                        background: currentPage === idx ? '#d4a574' : '#8b6f3f',
-                        color: currentPage === idx ? '#1a1a1a' : '#fff',
-                        borderRadius: 999,
-                        padding: '0 6px',
-                        fontSize: 10,
-                      }}>
-                        {fieldsOnPage(idx)}
-                      </span>
+                      <Badge variant="accent" size="sm" pill count={fieldsOnPage(idx)} />
                     )}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -1323,20 +1260,9 @@ export default function PDFSigner() {
                 Adding {TOOL_LABELS[activeTool] || activeTool} · click anywhere to add more
                 <span style={{ fontWeight: 400, opacity: 0.75 }}> · Esc when you're done</span>
               </span>
-              <button
-                onClick={() => setActiveTool(null)}
-                style={{
-                  background: '#1a1a1a',
-                  color: '#f5f1e8',
-                  border: 'none',
-                  padding: '4px 10px',
-                  borderRadius: 4,
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
-              >
+              <Button variant="primary" size="sm" onClick={() => setActiveTool(null)}>
                 Done
-              </button>
+              </Button>
             </div>
           )}
 
@@ -1404,66 +1330,33 @@ export default function PDFSigner() {
         </main>
       </div>
 
-      {/* Signature Modal */}
-      {showSignatureModal && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(26, 26, 26, 0.6)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 100,
-          padding: 20,
-        }}>
-          <div style={{
-            background: '#fffdf7',
-            borderRadius: 16,
-            padding: 32,
-            maxWidth: 560,
-            width: '100%',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h2 style={{
-                fontFamily: 'Fraunces, serif',
-                fontSize: 28,
-                fontWeight: 600,
-                margin: 0,
-                color: '#1a1a1a',
-              }}>
-                Create your signature
-              </h2>
-              <button
-                onClick={() => setShowSignatureModal(false)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: 4,
-                  color: '#5a5550',
-                }}
-              >
-                <X size={20} />
-              </button>
-            </div>
+      {/* Signature dialog. Calibrated's Dialog traps focus, closes on Esc and returns
+          focus to the page afterwards. Clicking outside does not close it, so a
+          half-drawn signature is not lost to a stray click. */}
+      <Dialog.Root
+        open={showSignatureModal}
+        onOpenChange={setShowSignatureModal}
+        disablePointerDismissal
+      >
+        <Dialog.Popup className="sd-dialog">
+          <Dialog.Header>
+            <Dialog.Title className="sd-dialog__title">Create your signature</Dialog.Title>
+            <Dialog.CloseButton label="Close" />
+          </Dialog.Header>
 
-            <div style={{ display: 'flex', gap: 4, marginBottom: 16, borderBottom: '1px solid #e5ded0' }}>
-              <TabButton active={signatureTab === 'draw'} onClick={() => setSignatureTab('draw')}>
-                Draw
-              </TabButton>
-              <TabButton active={signatureTab === 'type'} onClick={() => setSignatureTab('type')}>
-                Type
-              </TabButton>
-            </div>
+          <Dialog.Body>
+            <Tabs.Root value={signatureTab} onValueChange={setSignatureTab}>
+              <Tabs.List>
+                <Tabs.Tab value="draw">Draw</Tabs.Tab>
+                <Tabs.Tab value="type">Type</Tabs.Tab>
+              </Tabs.List>
 
-            {signatureTab === 'draw' ? (
-              <div>
+              <Tabs.Panel value="draw">
                 <canvas
                   ref={sigCanvasRef}
                   width={520}
                   height={200}
+                  aria-label="Signature drawing area"
                   onMouseDown={startDrawing}
                   onMouseMove={draw}
                   onMouseUp={stopDrawing}
@@ -1471,217 +1364,91 @@ export default function PDFSigner() {
                   onTouchStart={startDrawing}
                   onTouchMove={draw}
                   onTouchEnd={stopDrawing}
-                  style={{
-                    width: '100%',
-                    height: 200,
-                    border: '1px solid #e5ded0',
-                    borderRadius: 8,
-                    background: '#ffffff',
-                    cursor: 'crosshair',
-                    touchAction: 'none',
-                  }}
+                  className="sd-sig-canvas"
                 />
-                <div style={{ fontSize: 12, color: '#8a857f', marginTop: 8, textAlign: 'center' }}>
-                  Draw your signature with your mouse or finger
-                </div>
-              </div>
-            ) : (
-              <div>
-                <input
-                  type="text"
-                  value={typedSignature}
-                  onChange={(e) => setTypedSignature(e.target.value)}
-                  placeholder="Type your full name"
-                  style={{
-                    width: '100%',
-                    padding: '12px 14px',
-                    fontSize: 15,
-                    border: '1px solid #e5ded0',
-                    borderRadius: 8,
-                    marginBottom: 12,
-                    fontFamily: 'inherit',
-                    boxSizing: 'border-box',
-                    outline: 'none',
-                  }}
-                />
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  {['Caveat', 'Dancing Script', 'Great Vibes', 'Sacramento', 'Homemade Apple'].map(font => (
-                    <button
-                      key={font}
-                      onClick={() => setTypedFont(font)}
-                      style={{
-                        padding: '16px 12px',
-                        border: typedFont === font ? '2px solid #8b6f3f' : '1px solid #e5ded0',
-                        borderRadius: 8,
-                        background: typedFont === font ? '#fffaf0' : '#ffffff',
-                        cursor: 'pointer',
-                        fontFamily: `"${font}", cursive`,
-                        fontSize: 24,
-                        color: '#1a1a1a',
-                        textAlign: 'center',
-                        minHeight: 60,
-                      }}
-                    >
-                      {typedSignature || 'Signature'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+                <p className="sd-sig-hint">Draw your signature with your mouse or finger</p>
+              </Tabs.Panel>
 
-            <div style={{ display: 'flex', gap: 8, marginTop: 20, justifyContent: 'space-between' }}>
-              {signatureTab === 'draw' ? (
-                <button
-                  onClick={clearSignatureCanvas}
-                  style={{
-                    background: 'transparent',
-                    color: '#5a5550',
-                    border: '1px solid #e5ded0',
-                    padding: '10px 18px',
-                    borderRadius: 8,
-                    fontSize: 13,
-                    cursor: 'pointer',
-                    fontWeight: 500,
-                  }}
-                >
-                  Clear
-                </button>
-              ) : <div />}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  onClick={() => setShowSignatureModal(false)}
-                  style={{
-                    background: 'transparent',
-                    color: '#5a5550',
-                    border: '1px solid #e5ded0',
-                    padding: '10px 18px',
-                    borderRadius: 8,
-                    fontSize: 13,
-                    cursor: 'pointer',
-                    fontWeight: 500,
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={saveSignature}
-                  style={{
-                    background: '#1a1a1a',
-                    color: '#f5f1e8',
-                    border: 'none',
-                    padding: '10px 20px',
-                    borderRadius: 8,
-                    fontSize: 13,
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                  }}
-                >
-                  Save signature
-                </button>
-              </div>
+              <Tabs.Panel value="type">
+                <div className="sd-type-panel">
+                  <Field.Root>
+                    <Field.Label>Your name</Field.Label>
+                    <Input
+                      type="text"
+                      size="lg"
+                      value={typedSignature}
+                      onChange={(e) => setTypedSignature(e.target.value)}
+                      placeholder="Type your full name"
+                      autoComplete="name"
+                    />
+                  </Field.Root>
+                  <ToggleGroup.Root
+                    aria-label="Handwriting style"
+                    className="sd-fonts"
+                    value={[typedFont]}
+                    // A style is always selected: ignore the "nothing pressed" change.
+                    onValueChange={(next) => { if (next[0]) setTypedFont(next[0]); }}
+                  >
+                    {SIGNATURE_FONTS.map((font) => (
+                      <ToggleGroup.Item
+                        key={font}
+                        value={font}
+                        className="sd-font"
+                        aria-label={`${font} style`}
+                        style={{ fontFamily: `"${font}", cursive` }}
+                      >
+                        {typedSignature || 'Signature'}
+                      </ToggleGroup.Item>
+                    ))}
+                  </ToggleGroup.Root>
+                </div>
+              </Tabs.Panel>
+            </Tabs.Root>
+          </Dialog.Body>
+
+          <Dialog.Footer className="sd-dialog__footer">
+            {signatureTab === 'draw' && (
+              <Button variant="secondary" onClick={clearSignatureCanvas}>Clear</Button>
+            )}
+            <div className="sd-dialog__actions">
+              <Button variant="secondary" onClick={() => setShowSignatureModal(false)}>Cancel</Button>
+              <Button variant="primary" onClick={saveSignature}>Save signature</Button>
             </div>
-          </div>
-        </div>
-      )}
+          </Dialog.Footer>
+        </Dialog.Popup>
+      </Dialog.Root>
     </div>
   );
 }
 
+// Error message pinned to the top of the screen. Calibrated's Alert announces it to
+// screen readers (role="alert" for the danger variant).
 function ErrorBanner({ message, onClose }) {
   if (!message) return null;
   return (
-    <div role="alert" style={{
-      position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)',
-      zIndex: 200, maxWidth: 560, width: 'calc(100% - 32px)',
-      background: '#fff4f2', border: '1px solid #e8b4ab', color: '#7a2318',
-      borderRadius: 10, padding: '12px 14px', fontSize: 14, lineHeight: 1.45,
-      boxShadow: '0 8px 24px rgba(0,0,0,0.12)', display: 'flex', gap: 10, alignItems: 'flex-start',
-      fontFamily: 'Inter, system-ui, sans-serif',
-    }}>
-      <div style={{ flex: 1 }}>{message}</div>
-      <button onClick={onClose} aria-label="Dismiss" style={{
-        background: 'transparent', border: 'none', color: '#7a2318', cursor: 'pointer', padding: 2, display: 'flex',
-      }}><X size={16} /></button>
-    </div>
+    <Alert variant="danger" className="sd-error">
+      <div className="sd-error__row">
+        <span>{message}</span>
+        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Dismiss">
+          <X size={16} aria-hidden="true" />
+        </Button>
+      </div>
+    </Alert>
   );
 }
 
-function ToolButton({ icon, label, sublabel, active, onClick, shortcut }) {
+// One row in the tool list. Rendered inside a Calibrated ToggleGroup, which handles
+// the pressed state, arrow-key movement and focus.
+function ToolItem({ value, icon, label, sublabel, shortcut }) {
   return (
-    <button
-      onClick={onClick}
-      style={{
-        width: '100%',
-        padding: '12px 12px',
-        marginBottom: 6,
-        background: active ? '#1a1a1a' : 'transparent',
-        color: active ? '#f5f1e8' : '#1a1a1a',
-        border: '1px solid',
-        borderColor: active ? '#1a1a1a' : '#e5ded0',
-        borderRadius: 8,
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        textAlign: 'left',
-        transition: 'all 0.15s',
-      }}
-    >
-      <div style={{
-        background: active ? '#d4a574' : '#fafaf7',
-        color: active ? '#1a1a1a' : '#8b6f3f',
-        padding: 6,
-        borderRadius: 6,
-        display: 'flex',
-      }}>
-        {icon}
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
-        <div style={{ fontSize: 11, opacity: 0.7 }}>{sublabel}</div>
-      </div>
-      {shortcut && (
-        <kbd
-          title={`Shortcut: ${shortcut}`}
-          style={{
-            fontFamily: 'Inter, system-ui, sans-serif',
-            fontSize: 10,
-            fontWeight: 600,
-            minWidth: 18,
-            textAlign: 'center',
-            padding: '2px 5px',
-            borderRadius: 4,
-            border: '1px solid',
-            borderColor: active ? '#5a5550' : '#e5ded0',
-            color: active ? '#d4a574' : '#8a857f',
-            background: active ? 'transparent' : '#fafaf7',
-          }}
-        >
-          {shortcut}
-        </kbd>
-      )}
-    </button>
-  );
-}
-
-function TabButton({ active, onClick, children }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        padding: '10px 18px',
-        background: 'transparent',
-        border: 'none',
-        borderBottom: active ? '2px solid #8b6f3f' : '2px solid transparent',
-        color: active ? '#1a1a1a' : '#8a857f',
-        cursor: 'pointer',
-        fontSize: 14,
-        fontWeight: 600,
-        marginBottom: -1,
-      }}
-    >
-      {children}
-    </button>
+    <ToggleGroup.Item value={value} className="sd-tool" aria-keyshortcuts={shortcut}>
+      <span className="sd-tool__icon" aria-hidden="true">{icon}</span>
+      <span className="sd-tool__text">
+        <span className="sd-tool__label">{label}</span>
+        <span className="sd-tool__sublabel">{sublabel}</span>
+      </span>
+      {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
+    </ToggleGroup.Item>
   );
 }
 
