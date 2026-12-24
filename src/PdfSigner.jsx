@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Upload, PenLine, Type, Calendar, Check, Circle, X, Download, Trash2, FileSignature } from 'lucide-react';
 import {
-  Alert, Badge, Button, Card, Dialog, Field, Input, Spinner, Tabs, ToggleGroup,
+  Alert, Badge, Button, Card, Dialog, Field, Input, Link, Spinner, Tabs, ToggleGroup,
 } from '@jamesjholee/calibrated-react';
 
 // Handwriting fonts offered for a typed signature (loaded in index.html).
@@ -15,6 +15,38 @@ const SIGNATURE_FONTS = ['Caveat', 'Dancing Script', 'Great Vibes', 'Sacramento'
 // Measurement ID ("G-...") in Vercel → Settings → Environment Variables.
 // ============================================================
 const GA_MEASUREMENT_ID = (import.meta.env && import.meta.env.VITE_GA_ID) || '';
+const GA_ENABLED = /^G-[A-Z0-9]+$/i.test(GA_MEASUREMENT_ID);
+
+// ------------------------------------------------------------
+// Consent for Google Analytics.
+// Google Analytics sets cookies and sends data to Google, so it is only loaded
+// after the visitor says yes. The answer is remembered in this browser.
+//   'granted' -> load Google Analytics
+//   'denied'  -> never load it
+//   null      -> not answered yet: show the banner, load nothing
+// A browser's Global Privacy Control signal counts as "no" without asking.
+// Vercel Web Analytics is separate: it uses no cookies and needs no banner.
+// ------------------------------------------------------------
+const CONSENT_KEY = 'signmydoc-analytics-consent';
+
+const readConsent = () => {
+  if (typeof navigator !== 'undefined' && navigator.globalPrivacyControl) return 'denied';
+  try {
+    const saved = window.localStorage.getItem(CONSENT_KEY);
+    return saved === 'granted' || saved === 'denied' ? saved : null;
+  } catch {
+    return null; // storage blocked (private mode): ask again next visit
+  }
+};
+
+const saveConsent = (value) => {
+  try {
+    if (value) window.localStorage.setItem(CONSENT_KEY, value);
+    else window.localStorage.removeItem(CONSENT_KEY);
+  } catch {
+    // storage blocked: the choice still applies for this visit
+  }
+};
 
 // Helper to send custom events (safe to call anywhere)
 const trackEvent = (eventName, params = {}) => {
@@ -167,6 +199,10 @@ const FAQS = [
     a: 'No. Opening your document, signing it and creating the PDF all happen in your browser, so your file never reaches a server.',
   },
   {
+    q: 'What does this site track?',
+    a: 'Page visits are counted without cookies. Your document, its name and your signature are never collected. Optional usage statistics are only switched on if you allow them. The Privacy page has the details.',
+  },
+  {
     q: 'Which files can I sign?',
     a: 'PDF files and Word documents (.docx). Word documents are converted to PDF, so the signed copy is always a PDF. Older .doc files need to be saved as .docx first.',
   },
@@ -198,6 +234,12 @@ export default function PDFSigner() {
   const [fields, setFields] = useState([]);
   const [activeTool, setActiveTool] = useState(null);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [analyticsConsent, setAnalyticsConsent] = useState(readConsent);
+
+  const answerConsent = (value) => {
+    saveConsent(value);
+    setAnalyticsConsent(value);
+  };
   const [savedSignature, setSavedSignature] = useState(null);
   const [signatureTab, setSignatureTab] = useState('draw');
   const [typedSignature, setTypedSignature] = useState('');
@@ -231,25 +273,31 @@ export default function PDFSigner() {
     loadLib('mammoth').then(() => setMammothLoaded(true)).catch(() => {});
     loadLib('html2canvas').then(() => setHtml2canvasLoaded(true)).catch(() => {});
 
-    // Load Google Analytics (only if a real ID has been configured)
-    if (/^G-[A-Z0-9]+$/i.test(GA_MEASUREMENT_ID)) {
-      loadScript(`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`)
-        .then(() => {
-          window.dataLayer = window.dataLayer || [];
-          window.gtag = function () { window.dataLayer.push(arguments); };
-          window.gtag('js', new Date());
-          window.gtag('config', GA_MEASUREMENT_ID, {
-            page_title: 'PDF Signer',
-            page_path: '/',
-          });
-          trackEvent('app_loaded');
-        })
-        .catch(() => {
-          // GA may be blocked by ad blockers or iframe sandboxing — fail silently
-        });
-    }
     // Fonts are loaded from index.html so they start downloading before the app runs
   }, []);
+
+  // Google Analytics: only when an ID is configured AND the visitor has said yes.
+  useEffect(() => {
+    if (!GA_ENABLED) return;
+    // Google's documented off switch. Setting it on "no" means that changing a yes
+    // to a no stops any further data being sent during this visit.
+    window[`ga-disable-${GA_MEASUREMENT_ID}`] = analyticsConsent !== 'granted';
+    if (analyticsConsent !== 'granted' || window.gtag) return;
+    loadScript(`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`)
+      .then(() => {
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', GA_MEASUREMENT_ID, {
+          page_title: 'PDF Signer',
+          page_path: '/',
+        });
+        trackEvent('app_loaded');
+      })
+      .catch(() => {
+        // GA may be blocked by ad blockers or iframe sandboxing — fail silently
+      });
+  }, [analyticsConsent]);
 
   // Handle PDF file upload
   const handleFileUpload = async (e) => {
@@ -868,6 +916,7 @@ export default function PDFSigner() {
     return (
       <>
       <ErrorBanner message={errorMsg} onClose={() => setErrorMsg('')} />
+      <ConsentBanner consent={analyticsConsent} onAnswer={answerConsent} />
       <div style={{
         minHeight: '100vh',
         background: 'linear-gradient(135deg, #faf8f3 0%, #f0ebe0 100%)',
@@ -995,7 +1044,7 @@ export default function PDFSigner() {
                   <Check size={14} color="#8b6f3f" aria-hidden="true" /> Draw or type
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Check size={14} color="#8b6f3f" aria-hidden="true" /> 100% private
+                  <Check size={14} color="#8b6f3f" aria-hidden="true" /> Files stay on your device
                 </span>
               </div>
             </div>
@@ -1059,6 +1108,15 @@ export default function PDFSigner() {
           color: '#8a857f',
         }}>
           Free online PDF and Word signer. Your documents are processed in your browser and never uploaded.
+          <div style={{ marginTop: 10, display: 'flex', gap: 16, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
+            <Link href="/privacy.html" variant="accent">Privacy</Link>
+            {/* Lets a visitor change their answer. Only shown when Google Analytics is switched on. */}
+            {GA_ENABLED && analyticsConsent !== null && (
+              <Button variant="ghost" size="sm" onClick={() => answerConsent(null)}>
+                Analytics choice
+              </Button>
+            )}
+          </div>
         </footer>
       </div>
       </>
@@ -1076,6 +1134,7 @@ export default function PDFSigner() {
       flexDirection: 'column',
     }}>
       <ErrorBanner message={errorMsg} onClose={() => setErrorMsg('')} />
+      <ConsentBanner consent={analyticsConsent} onAnswer={answerConsent} />
       {/* Top bar */}
       <header className="sd-dark" style={{
         background: '#1a1a1a',
@@ -1434,6 +1493,26 @@ function ErrorBanner({ message, onClose }) {
         </Button>
       </div>
     </Alert>
+  );
+}
+
+// Asks before Google Analytics is loaded. Renders nothing when Google Analytics is not
+// configured or the visitor has already answered. Both answers are the same size and
+// style, so neither is nudged.
+function ConsentBanner({ consent, onAnswer }) {
+  if (!GA_ENABLED || consent !== null) return null;
+  return (
+    <section className="sd-consent" aria-label="Analytics choice">
+      <p className="sd-consent__text">
+        May this site use Google Analytics to see how the tool is used? It sets cookies and
+        records counts only, never your document or signature.{' '}
+        <Link href="/privacy.html" variant="accent">Privacy details</Link>
+      </p>
+      <div className="sd-consent__actions">
+        <Button variant="secondary" size="sm" onClick={() => onAnswer('denied')}>No thanks</Button>
+        <Button variant="secondary" size="sm" onClick={() => onAnswer('granted')}>Allow</Button>
+      </div>
+    </section>
   );
 }
 
