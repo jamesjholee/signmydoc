@@ -73,3 +73,17 @@ inside `.sd-dark`.
 
 Parts that stay custom because they are specific to this app: the upload drop zone,
 the document pages and the fields placed on them, and the landing page typography.
+
+## Privacy and analytics
+
+- `public/privacy.html` is the privacy page, served at `/privacy.html` and linked from the
+  footer. It is plain HTML and loads nothing from other companies. Update its
+  "Last updated" date whenever what the site collects changes.
+- Vercel Web Analytics counts page visits without cookies and is always on.
+- Google Analytics is off unless `VITE_GA_ID` is set. When it is set, visitors are asked
+  first and it loads only after they choose "Allow". A "No thanks" answer or a browser
+  Global Privacy Control signal means it never loads. The answer is stored in the
+  browser under `signmydoc-analytics-consent`, and "Analytics choice" in the footer lets
+  a visitor change it.
+- If you add another third-party script (ads, chat, heatmaps), put it behind the same
+  consent check and list it on the privacy page.

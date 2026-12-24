@@ -244,3 +244,35 @@
   --ds-card-radius: 14px;
   --ds-card-padding: 22px;
 }
+
+/* ---- Analytics consent banner ---- */
+.sd-consent {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--ds-z-toast);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-color-border-default);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-color-bg-surface);
+  box-shadow: var(--ds-shadow-lg);
+  color: var(--ds-color-fg-default);
+  font-family: var(--ds-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sd-consent__text {
+  flex: 1 1 320px;
+  margin: 0;
+}
+.sd-consent__actions {
+  display: flex;
+  gap: 8px;
+}
